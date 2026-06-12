@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사회쏙 어휘 퀴즈 (한국어·러시아어)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Sans:wght@400;700&display=swap');
+:root{
+  --navy:#1E3A5F;--blue:#2E75B6;--sky:#5BA4D4;--gold:#F0A500;
+  --green:#27AE60;--red:#E74C3C;--bg:#F0F4F8;--card:#FFFFFF;
+  --text:#1A2332;--muted:#6B7A8D;--border:#D8E2EF;--r:14px;
+  --shadow:0 4px 20px rgba(30,58,95,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Sans KR','Noto Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+.screen{display:none;}.screen.active{display:flex;flex-direction:column;min-height:100vh;}
+.topbar{background:var(--navy);color:#fff;padding:13px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.logo{font-size:16px;font-weight:900;line-height:1.3;}.logo span{color:var(--gold);}
+.score-badge{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:50px;padding:5px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:7px;}
+.score-badge .pts{color:var(--gold);font-size:17px;}
+.prog-wrap{background:rgba(255,255,255,.15);height:4px;}
+.prog-fill{height:100%;background:var(--gold);transition:width .4s ease;}
+.stage-bar{display:flex;align-items:center;justify-content:center;padding:11px 20px;background:var(--card);border-bottom:1px solid var(--border);}
+.stage-item{display:flex;flex-direction:column;align-items:center;gap:3px;}
+.stage-dot{width:30px;height:30px;border-radius:50%;border:3px solid var(--border);background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:var(--muted);transition:all .3s;}
+.stage-dot.active{border-color:var(--blue);background:var(--blue);color:#fff;}
+.stage-dot.done{border-color:var(--green);background:var(--green);color:#fff;}
+.stage-label{font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap;}
+.stage-label.active{color:var(--blue);}
+.stage-line{width:36px;height:3px;background:var(--border);margin:0 4px;margin-bottom:13px;transition:background .3s;}
+.stage-line.done{background:var(--green);}
+.main{flex:1;padding:20px 16px;max-width:760px;margin:0 auto;width:100%;}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:22px;margin-bottom:16px;}
+h1{font-size:23px;font-weight:900;color:var(--navy);line-height:1.3;margin-bottom:6px;}
+h2{font-size:18px;font-weight:700;color:var(--navy);margin-bottom:12px;}
+.label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);margin-bottom:5px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 26px;border-radius:50px;font-family:inherit;font-size:14px;font-weight:700;border:none;cursor:pointer;transition:all .2s;}
+.btn-primary{background:var(--navy);color:#fff;}.btn-primary:hover{background:var(--blue);transform:translateY(-1px);}
+.btn-outline{background:transparent;color:var(--navy);border:2px solid var(--border);}.btn-outline:hover{border-color:var(--blue);color:var(--blue);}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none!important;}.btn-full{width:100%;}
+.input-field{width:100%;padding:12px 14px;border:2px solid var(--border);border-radius:10px;font-family:inherit;font-size:14px;transition:border-color .2s;outline:none;}
+.input-field:focus{border-color:var(--blue);}
+.loader-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:20px;}
+.spinner{width:48px;height:48px;border:5px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+/* Q layout */
+.q-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.q-count{font-size:12px;color:var(--muted);font-weight:700;}
+.q-badge{font-size:11px;font-weight:700;padding:4px 12px;border-radius:50px;background:var(--navy);color:#fff;}
+/* OX question text box */
+.q-text{font-size:14px;line-height:1.75;color:var(--text);background:#F6F9FC;border-left:4px solid var(--blue);padding:14px 16px;border-radius:0 10px 10px 0;margin-bottom:20px;}
+.q-text .ko-word{font-size:16px;font-weight:900;color:var(--navy);}
+.q-text .ru-def{font-size:13px;color:#444;margin-top:4px;line-height:1.7;}
+/* OX buttons */
+.ox-wrap{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.ox-btn{padding:30px 14px;border-radius:var(--r);border:3px solid var(--border);font-size:42px;cursor:pointer;transition:all .2s;background:var(--card);font-family:inherit;}
+.ox-btn:hover:not(:disabled){transform:scale(1.04);}
+.ox-btn.correct{background:#E8F8EF;border-color:var(--green);}.ox-btn.wrong{background:#FEF0EE;border-color:var(--red);}
+/* MCQ */
+.mcq-options{display:flex;flex-direction:column;gap:9px;}
+.mcq-opt{padding:12px 14px;border-radius:10px;border:2px solid var(--border);cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:10px;font-size:14px;background:var(--card);text-align:left;font-family:inherit;font-weight:700;}
+.mcq-opt:hover:not(:disabled){border-color:var(--blue);background:#EBF4FF;}
+.mcq-opt .num{min-width:24px;height:24px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--muted);flex-shrink:0;}
+.mcq-opt.correct{border-color:var(--green);background:#E8F8EF;color:var(--green);}.mcq-opt.correct .num{background:var(--green);color:#fff;}
+.mcq-opt.wrong{border-color:var(--red);background:#FEF0EE;color:var(--red);}.mcq-opt.wrong .num{background:var(--red);color:#fff;}
+/* Feedback — bilingual */
+.feedback{margin-top:14px;padding:13px 15px;border-radius:10px;font-size:13px;line-height:1.75;display:none;}
+.feedback.show{display:block;}
+.feedback.ok{background:#E8F8EF;border:1.5px solid var(--green);color:#1D7A45;}
+.feedback.bad{background:#FEF0EE;border:1.5px solid var(--red);color:#A93226;}
+.feedback .fb-ko{font-weight:700;display:block;margin-bottom:5px;}
+.feedback .fb-ru{font-style:italic;color:inherit;opacity:.85;display:block;font-size:12px;}
+/* Sub info box */
+.q-sub{background:#F9FAFB;border-radius:10px;padding:12px 14px;margin-bottom:12px;}
+.q-sub .sub-label{font-size:10px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;}
+.q-sub .sub-ru{font-size:13px;line-height:1.7;color:var(--text);}
+/* Choseong */
+.cho-hint-row{display:flex;justify-content:center;gap:7px;margin-bottom:16px;flex-wrap:wrap;}
+.cho-box{width:40px;height:40px;border-radius:9px;background:var(--navy);color:var(--gold);font-size:18px;font-weight:900;display:flex;align-items:center;justify-content:center;}
+.cho-space{width:14px;}
+.answer-input{width:100%;padding:14px;border:2px solid var(--border);border-radius:10px;font-family:inherit;font-size:17px;font-weight:700;text-align:center;outline:none;transition:border-color .2s;letter-spacing:2px;}
+.answer-input:focus{border-color:var(--blue);}
+.answer-input.correct-inp{border-color:var(--green);background:#E8F8EF;color:var(--green);}
+.answer-input.wrong-inp{border-color:var(--red);background:#FEF0EE;color:var(--red);}
+/* Pass banner */
+.pass-banner{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:10px;font-size:14px;font-weight:700;margin-bottom:14px;}
+.pass-banner.pass{background:#E8F8EF;color:#1D7A45;border:1.5px solid var(--green);}
+.pass-banner.fail{background:#FEF0EE;color:#A93226;border:1.5px solid var(--red);}
+/* Result */
+.result-hero{text-align:center;padding:24px 20px;}
+.result-emoji{font-size:50px;margin-bottom:8px;}
+.result-score{font-size:50px;font-weight:900;color:var(--navy);line-height:1;}
+.result-max{font-size:14px;color:var(--muted);margin-bottom:8px;}
+.result-rate{font-size:21px;font-weight:700;color:var(--blue);}
+.breakdown-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.breakdown-row:last-child{border-bottom:none;}.breakdown-row .val{font-weight:700;color:var(--navy);}
+.lb-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+.lb-row:last-child{border-bottom:none;}
+.lb-rank{min-width:28px;height:28px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:var(--muted);}
+.lb-rank.r1{background:var(--gold);color:#fff;}.lb-rank.r2{background:#BDC3C7;color:#fff;}.lb-rank.r3{background:#CD7F32;color:#fff;}
+.lb-name{flex:1;font-weight:700;font-size:13px;}.lb-pts{font-weight:900;color:var(--navy);font-size:14px;}
+.lb-me{background:#EBF3FB;border-radius:8px;padding:10px;}
+.chip-me{display:inline-block;padding:2px 8px;border-radius:50px;font-size:10px;font-weight:700;background:var(--blue);color:#fff;margin-left:5px;}
+.row{display:flex;gap:10px;}.row.end{justify-content:flex-end;}.row.center{justify-content:center;}
+.mt16{margin-top:16px;}.mt24{margin-top:24px;}
+@keyframes pop{0%{transform:scale(.8);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+.pop{animation:pop .35s ease;}
+@media(max-width:480px){.main{padding:14px 12px;}.ox-btn{padding:20px 10px;font-size:36px;}h1{font-size:19px;}.stage-line{width:20px;}}
+</style>
+</head>
+<body>
+
+<!-- ══ HOME ══ -->
+<div id="screen-home" class="screen active">
+  <div class="topbar"><div class="logo">사회쏙 퀴즈<br><span style="font-size:11px;font-weight:400;color:rgba(255,255,255,.7)">한국어 · Русский язык</span></div></div>
+  <div class="main">
+    <div style="text-align:center;padding:14px 0 20px">
+      <div style="font-size:46px;margin-bottom:10px">📚</div>
+      <h1>2026 사회쏙 어휘 퀴즈</h1>
+      <p style="margin-top:6px;font-size:12px;color:var(--muted)">문제는 러시아어로 · 답은 한국어로 / Вопросы на рус. · Ответы по-корейски</p>
+    </div>
+    <div class="card" style="padding:16px">
+      <div style="display:flex;flex-direction:column;gap:0">
+        <div style="display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border)">
+          <div style="width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;flex-shrink:0">1</div>
+          <div><div style="font-weight:700;font-size:13px">O / X 퀴즈</div><div style="font-size:11px;color:var(--muted);margin-top:1px">20문항 · 2점 · 만점 40점 · 통과 30점 / Вопросы: '어휘'는 [описание на рус.] 이다.</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border)">
+          <div style="width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;flex-shrink:0">2</div>
+          <div><div style="font-weight:700;font-size:13px">5지선다 퀴즈</div><div style="font-size:11px;color:var(--muted);margin-top:1px">20문항 · 3점 · 만점 60점 · 통과 45점 / 설명(рус.) → 한국어 어휘 선택</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:9px 0">
+          <div style="width:30px;height:30px;border-radius:50%;background:var(--sky);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;flex-shrink:0">3</div>
+          <div><div style="font-weight:700;font-size:13px">초성 퀴즈</div><div style="font-size:11px;color:var(--muted);margin-top:1px">20문항 · 3점 · 만점 60점 / 설명(рус.) → 초성 힌트 → 한국어 입력</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">닉네임 / Имя</div>
+      <input id="nickname" class="input-field" type="text" placeholder="이름을 입력하세요 / Введите имя" maxlength="20" oninput="checkHome()">
+    </div>
+    <button class="btn btn-primary btn-full" id="start-btn" onclick="startAll()" disabled>시작하기 →</button>
+  </div>
+</div>
+
+<!-- ══ LOADING ══ -->
+<div id="screen-loading" class="screen">
+  <div class="main" style="display:flex;flex-direction:column">
+    <div class="loader-wrap">
+      <div class="spinner"></div>
+      <p id="load-msg" style="color:var(--muted);font-size:14px;text-align:center">문항을 생성하는 중입니다...<br><span style="font-size:12px">Генерация вопросов...</span></p>
+      <div style="width:100%;max-width:260px;background:var(--border);border-radius:50px;height:6px;overflow:hidden">
+        <div id="load-bar" style="height:100%;background:var(--blue);border-radius:50px;width:0%;transition:width .4s"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ OX QUIZ ══ -->
+<div id="screen-ox" class="screen">
+  <div class="topbar">
+    <div class="logo">사회쏙 퀴즈</div>
+    <div class="score-badge">점수 <span class="pts" id="ox-hud">0</span></div>
+  </div>
+  <div class="prog-wrap"><div class="prog-fill" id="ox-prog" style="width:0%"></div></div>
+  <div id="ox-stage-bar"></div>
+  <div class="main">
+    <div class="card">
+      <div class="q-header">
+        <span class="q-count" id="ox-count"></span>
+        <span class="q-badge">O / X 퀴즈</span>
+      </div>
+      <div class="q-text" id="ox-text"></div>
+      <div class="ox-wrap">
+        <button class="ox-btn" id="ox-o" onclick="answerOX('O')" style="color:var(--blue)">⭕</button>
+        <button class="ox-btn" id="ox-x" onclick="answerOX('X')" style="color:var(--red)">❌</button>
+      </div>
+      <div id="ox-fb" class="feedback"></div>
+      <div class="row end mt24"><button class="btn btn-primary" id="ox-next" onclick="nextOX()" style="display:none">다음 →</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ OX RESULT ══ -->
+<div id="screen-ox-result" class="screen">
+  <div class="topbar"><div class="logo">사회쏙 퀴즈</div></div>
+  <div id="ox-res-stage-bar"></div>
+  <div class="main">
+    <div class="card result-hero">
+      <div class="result-emoji" id="ox-res-emoji"></div>
+      <div class="result-score pop" id="ox-res-score"></div>
+      <div class="result-max" id="ox-res-max"></div>
+      <div class="result-rate" id="ox-res-rate"></div>
+    </div>
+    <div id="ox-pass-banner" class="pass-banner"></div>
+    <div class="card">
+      <div class="breakdown-row"><span>맞은 문항</span><span class="val" id="ox-res-correct"></span></div>
+      <div class="breakdown-row"><span>통과 기준 / Проходной балл</span><span class="val">30점 이상</span></div>
+    </div>
+    <div class="row center mt16" style="gap:10px;flex-wrap:wrap">
+      <button class="btn btn-outline" onclick="retryStage('ox')">다시 풀기 / Повторить</button>
+      <button class="btn btn-primary" id="ox-next-stage-btn" onclick="goMCQ()">5지선다로 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MCQ ══ -->
+<div id="screen-mcq" class="screen">
+  <div class="topbar">
+    <div class="logo">사회쏙 퀴즈</div>
+    <div class="score-badge">점수 <span class="pts" id="mcq-hud">0</span></div>
+  </div>
+  <div class="prog-wrap"><div class="prog-fill" id="mcq-prog" style="width:0%"></div></div>
+  <div id="mcq-stage-bar"></div>
+  <div class="main">
+    <div class="card">
+      <div class="q-header">
+        <span class="q-count" id="mcq-count"></span>
+        <span class="q-badge">5지선다</span>
+      </div>
+      <div class="q-sub">
+        <div class="sub-label">📖 설명 / Описание на русском языке</div>
+        <div class="sub-ru" id="mcq-text"></div>
+      </div>
+      <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:9px">▼ 아래 한국어 어휘 중 설명에 해당하는 것을 고르세요 / Выберите корейское слово</div>
+      <div id="mcq-opts" class="mcq-options"></div>
+      <div id="mcq-fb" class="feedback"></div>
+      <div class="row end mt24"><button class="btn btn-primary" id="mcq-next" onclick="nextMCQ()" style="display:none">다음 →</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MCQ RESULT ══ -->
+<div id="screen-mcq-result" class="screen">
+  <div class="topbar"><div class="logo">사회쏙 퀴즈</div></div>
+  <div id="mcq-res-stage-bar"></div>
+  <div class="main">
+    <div class="card result-hero">
+      <div class="result-emoji" id="mcq-res-emoji"></div>
+      <div class="result-score pop" id="mcq-res-score"></div>
+      <div class="result-max" id="mcq-res-max"></div>
+      <div class="result-rate" id="mcq-res-rate"></div>
+    </div>
+    <div id="mcq-pass-banner" class="pass-banner"></div>
+    <div class="card">
+      <div class="breakdown-row"><span>맞은 문항</span><span class="val" id="mcq-res-correct"></span></div>
+      <div class="breakdown-row"><span>통과 기준 / Проходной балл</span><span class="val">45점 이상</span></div>
+    </div>
+    <div class="row center mt16" style="gap:10px;flex-wrap:wrap">
+      <button class="btn btn-outline" onclick="retryStage('mcq')">다시 풀기 / Повторить</button>
+      <button class="btn btn-primary" id="mcq-next-stage-btn" onclick="goChoseong()">초성 퀴즈로 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 초성 퀴즈 ══ -->
+<div id="screen-cho" class="screen">
+  <div class="topbar">
+    <div class="logo">사회쏙 퀴즈</div>
+    <div class="score-badge">점수 <span class="pts" id="cho-hud">0</span></div>
+  </div>
+  <div class="prog-wrap"><div class="prog-fill" id="cho-prog" style="width:0%"></div></div>
+  <div id="cho-stage-bar"></div>
+  <div class="main">
+    <div class="card">
+      <div class="q-header">
+        <span class="q-count" id="cho-count"></span>
+        <span class="q-badge" style="background:var(--sky)">초성 퀴즈</span>
+      </div>
+      <div class="q-sub">
+        <div class="sub-label">📖 개념 설명 / Описание понятия (Русский)</div>
+        <div class="sub-ru" id="cho-concept"></div>
+      </div>
+      <div class="q-sub">
+        <div class="sub-label">💡 실생활 예시 / Пример из жизни (Русский)</div>
+        <div class="sub-ru" id="cho-example"></div>
+      </div>
+      <div style="text-align:center;margin-bottom:14px">
+        <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:8px">초성 힌트 / Подсказка (начальные согласные корейского слова)</div>
+        <div class="cho-hint-row" id="cho-hint"></div>
+      </div>
+      <input id="cho-input" class="answer-input" type="text" placeholder="한국어로 입력 / Введите корейское слово"
+        onkeydown="if(event.key==='Enter')submitCho()">
+      <div id="cho-fb" class="feedback"></div>
+      <div class="row end mt24" style="gap:10px">
+        <button class="btn btn-primary" id="cho-submit" onclick="submitCho()">확인</button>
+        <button class="btn btn-primary" id="cho-next" onclick="nextCho()" style="display:none">다음 →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FINAL RESULT ══ -->
+<div id="screen-final" class="screen">
+  <div class="topbar"><div class="logo">사회쏙 퀴즈</div></div>
+  <div class="main">
+    <div class="card result-hero">
+      <div class="result-emoji" id="final-emoji"></div>
+      <div class="result-score pop" id="final-score"></div>
+      <div class="result-max" id="final-max"></div>
+      <div class="result-rate" id="final-rate"></div>
+    </div>
+    <div class="card">
+      <h2>단계별 점수 / Результаты по этапам</h2>
+      <div class="breakdown-row"><span>1단계 O/X 퀴즈 (만점 40점)</span><span class="val" id="f-ox"></span></div>
+      <div class="breakdown-row"><span>2단계 5지선다 (만점 60점)</span><span class="val" id="f-mcq"></span></div>
+      <div class="breakdown-row"><span>3단계 초성 퀴즈 (만점 60점)</span><span class="val" id="f-cho"></span></div>
+      <div class="breakdown-row" style="font-size:14px"><span><b>합계 (만점 160점)</b></span><span class="val" id="f-total"></span></div>
+    </div>
+    <div class="card"><h2>🏆 순위표 / Рейтинг</h2><div id="leaderboard"></div></div>
+    <div class="row center mt16"><button class="btn btn-outline" onclick="restartAll()">처음부터 다시 / Начать заново</button></div>
+  </div>
+</div>
+
+<script>
+// ══════════════ STATE ══════════════
+const S={
+  nickname:'',oxQs:[],mcqQs:[],choQs:[],
+  oxIdx:0,oxScore:0,oxAnswered:false,
+  mcqIdx:0,mcqScore:0,mcqAnswered:false,
+  choIdx:0,choScore:0,choAnswered:false,
+  stageScores:{ox:0,mcq:0,cho:0},
+};
+const PASS={ox:30,mcq:45},PTS={ox:2,mcq:3,cho:3},MAX={ox:40,mcq:60,cho:60};
+
+// ══════════════ UTILS ══════════════
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('screen-'+id).classList.add('active');window.scrollTo(0,0);}
+
+function stageBarHTML(a){
+  const st=[{n:1,l:'O/X'},{n:2,l:'5지선다'},{n:3,l:'초성퀴즈'}];
+  let h='<div class="stage-bar">';
+  st.forEach((s,i)=>{
+    const c=s.n<a?'done':s.n===a?'active':'';
+    h+=`<div class="stage-item"><div class="stage-dot ${c}">${s.n<a?'✓':s.n}</div><div class="stage-label ${s.n===a?'active':''}">${s.l}</div></div>`;
+    if(i<2)h+=`<div class="stage-line ${s.n<a?'done':''}"></div>`;
+  });
+  return h+'</div>';
+}
+function setSB(a){['ox-stage-bar','ox-res-stage-bar','mcq-stage-bar','mcq-res-stage-bar','cho-stage-bar'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=stageBarHTML(a);});}
+
+function getChoseong(str){
+  const C=['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+  return str.split('').map(ch=>{const c=ch.charCodeAt(0)-44032;if(c<0||c>11171)return ch===' '?' ':null;return C[Math.floor(c/588)];}).filter(c=>c!==null).join('');
+}
+function normalize(s){return s.replace(/\s/g,'').toLowerCase();}
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+
+// ══════════════ HOME ══════════════
+function checkHome(){document.getElementById('start-btn').disabled=!document.getElementById('nickname').value.trim();}
+async function startAll(){S.nickname=document.getElementById('nickname').value.trim();if(!S.nickname)return;show('loading');await generateAll();}
+
+// ══════════════ VOCAB DATA (from Excel) ══════════════
+const VOCAB_RU=`어휘 데이터 (한국어 어휘 | 러시아어 번역 | 러시아어 설명 | 러시아어 예시1 | 러시아어 예시2):
+
+정치 | Политика | это весь процесс решения проблем путём регулирования противостояний и конфликтов между членами общества. | Когда родители говорят «Хватит играть», семья договаривается о правиле «один час в день» — это политика. | Школьный совет делит спортплощадку по дням — создание честных правил через компромисс.
+정치 제도 | Политическая система | Правила управления обществом для решения проблем и поддержания порядка. | Распределение обязанностей по уборке на собрании класса. | Правила использования площадки во время обеда.
+민주주의 | Демократия | Способ управления, при котором народ принимает решения вместе, а не один человек. | Выбор места экскурсии путём голосования всего класса. | Все свободно выражают мнения для решения проблем класса.
+주권 | Суверенитет | Власть хозяина самостоятельно принимать важные решения для страны. | Голосование — это способ осуществлять свой суверенитет как хозяина страны. | Передача своей воли через выборы представителя.
+정책 | Государственная политика | Конкретные планы государства для решения проблем и обеспечения безопасности граждан. | Ограничение скорости и установка ограждений в школьных зонах. | Бесплатные школьные обеды для всех детей.
+정책 반영 | Отражение в политике | Когда идеи или требования граждан включаются в реальные планы школы или страны. | Мнения о «лежачих полицейских» учтены в государственном плане. | Предложение учеников о новых книгах включено в бюджет.
+선거 | Выборы | Голосование для выбора представителя, который работает вместо нас. | Выборы старосты в начале учебного года. | Голосование на семейном совете для выбора места отпуска.
+정당성 | Легитимность | Получение надлежащей квалификации через соблюдение установленных правил (выборов). | Президент школы, выбранный на официальных выборах, имеет легитимность. | Ученики слушаются избранного старосту.
+지지하다 | Поддерживать | Верить в правоту чьих-то планов и соглашаться или поддерживать их. | Голосование за кандидата с хорошими предвыборными обещаниями. | Аплодисменты в поддержку кандидата в президенты.
+정치적 의사 | Политическая воля | Собственные мысли или мнения по поводу социальных проблем или дел страны. | Мысль о расширении пешеходного перехода — выражение политической воли. | Убеждение в необходимости светофора перед школой.
+보통 선거 | Всеобщее избирательное право | Принцип: каждый может голосовать по достижении определённого возраста, независимо от пола, имущества или образования. | Каждый может голосовать по достижении 18 лет. | Бедные и богатые одинаково идут на выборы.
+평등 선거 | Равное избирательное право | Принцип: каждый отдаёт только один голос одинаковой ценности. | Каждый получает ровно один бюллетень на выборах старосты. | Учитель и 18-летний брат — у каждого один голос.
+직접 선거 | Прямые выборы | Личное голосование без посредников. | Нельзя просить маму проголосовать вместо себя. | Лично опускаю бюллетень в урну.
+비밀 선거 | Тайное голосование | Сохранение тайны о том, за кого проголосовали. | В кабине для голосования есть шторка. | Право не отвечать на вопрос «За кого ты проголосовал?»
+선거관리위원회 | Избирательная комиссия | Орган, контролирующий выборы для их честного проведения. | Проверка соблюдения правил всеми кандидатами. | Расследование фейковых новостей и взяток.
+정당 | Политическая партия | Группа людей с похожими взглядами, объединившихся для управления страной. | Зелёная партия — люди, защищающие природу. | Партия детского счастья — для благополучия детей.
+유권자 | Избиратель | Человек, имеющий законное право голоса. | Все ученики класса — избиратели на выборах старосты. | Родители внимательно читают предвыборные обещания.
+공약 | Предвыборное обещание | Публичное обязательство кандидата: «Если выберут, обязательно сделаю!» | «Буду вытирать пыль на шкафчиках каждую пятницу!» | «Принесу 5 видов настольных игр на переменах».
+정책 제안 | Предложение по политике | Конкретные идеи для решения проблем или улучшения школы. | «В туалете нет мыла — установите автоматический дозатор». | «Пишите объявления на языках иностранных учеников».
+공공의 이익 | Общественный интерес | Хороший результат, приносящий пользу всем, а не только одному. | Все классы пользуются площадкой по очереди. | Жёлтые следы на переходе для безопасного прохода.
+국회 | Национальное собрание | Место, где представители народа принимают законы и контролируют бюджет. | «Фабрика обещаний» — где начинаются договорённости страны. | Депутаты обсуждают будущее страны.
+국회의원 | Депутат | Посланники народа, передающие голос граждан государству. | «Нашему району нужна библиотека!» — говорит депутат. | Создаёт законопроекты для желаемого гражданами мира.
+국가기관 | Государственный орган | Крупные организации для безопасной и счастливой страны (Нацсобрание, Правительство, Суды). | Учительская, администрация, медпункт — нужны для школы. | Организации, ухаживающие за парками на наши налоги.
+법률 | Закон | Обещание и правило для всех граждан, созданное в Национальном собрании. | «Не бегать по коридорам» — правило для всех учеников. | Закон о запрете курения в ресторанах.
+예산안 심의 | Рассмотрение бюджета | Изучение: куда и сколько государственных налогов потратить. | Как объяснить родителям, зачем нужны карманные деньги. | Проверка бюджета школьного фестиваля.
+결산 심사 | Аудит исполнения бюджета | Проверка: правильно ли потрачены государственные деньги. | Родители проверяют, на что потрачены карманные деньги. | Проверка: купили ли обещанный футбольный мяч.
+국정 감사 | Государственная ревизия | Расследование Национального собрания: правильно ли работает правительство. | Учитель проверяет группы после совместной работы. | Депутат спрашивает: «Почему дорожные работы остановились?»
+청문회 | Слушания | Собрание для проверки: подходит ли человек на высокую должность. | Друзья спрашивают кандидата в старосты: «Достоин ли ты быть лидером?» | «Господин министр, нарушали ли вы правила в прошлом?»
+행정부 | Исполнительная власть | Место, фактически выполняющее государственные дела на основе законов. | Строит дороги, создаёт парки, поддерживает школы. | Министерство образования занимается школами.
+대통령 | Президент | Глава исполнительной власти, представляющий страну. | Как директор школы, отвечающий за всё. | Принимает окончательные решения в важных ситуациях.
+국무총리 | Премьер-министр | Помогает Президенту и управляет министерствами. | Как завуч, помогающий директору. | Замещает президента во время его отсутствия.
+장관 | Министр | Эксперт, ответственный за определённую область (образование, экология). | Министр образования создаёт учебники. | Министр экологии ухаживает за парками.
+사법부 | Судебная власть | Место, определяющее правых и виноватых по закону. | Как судьи на футбольном матче. | Когда возникает спор — идут в суд к судье.
+법원 | Суд | Конкретный орган судебной власти, где проходят судебные процессы. | Официальное здание для судьи. | Зал заседаний, где судья стучит молотком.
+재판 | Судебный процесс | Процесс, в котором судья беспристрастно решает, кто виноват. | Учитель выслушивает обе стороны спора. | Адвокат и прокурор высказываются, судья выносит решение.
+삼심 제도 | Система трёх инстанций | Система: дело рассматривается до трёх раз. | Если первый суд несправедлив — апелляция в вышестоящий суд. | 1-й(районный) → 2-й(высший) → 3-й(верховный) суд.
+국가 권력 | Государственная власть | Мощная сила государственных институтов для управления и защиты граждан. | Полиция арестовывает нарушителей. | Власть, которую три ветви делят между собой.
+헌법재판소 | Конституционный суд | Защищает Конституцию; проверяет, не нарушают ли законы основные права граждан. | Может отменить закон, слишком ущемляющий свободу. | Решает: «Может ли президент оставаться в должности?»
+권력 분립 | Разделение властей | Разделение власти между органами для предотвращения злоупотреблений. | Различные отделы несут ответственность за разные задачи. | Если один решает всё — может стать диктатором.
+삼권 분립 | Разделение трёх ветвей власти | Разделение между Нацсобранием, Исполнительной и Судебной властью. | Как «Камень, ножницы, бумага» — нет абсолютно сильной стороны. | Три органа взаимно контролируют друг друга.
+상호 견제 | Взаимный контроль | Три органа наблюдают за ошибками друг друга и поддерживают баланс. | Нацсобрание останавливает бесконтрольные траты. | Суд отменяет неконституционный закон.
+남용 | Злоупотребление | Неправильное использование власти. | Освобождение друга от уборки — злоупотребление должностью. | Полицейский преследует гражданина без причины.
+미디어 | Медиа | Инструмент для передачи информации (книги, радио, видео, интернет). | Письма и мессенджеры передают новости. | Новости и журналы рассказывают о мире.
+인쇄 매체 | Печатные СМИ | Средство передачи через печать на бумаге. | Книги и журналы с подробными темами. | Газеты раньше доставляли к дверям домов.
+음성 매체 | Аудио-СМИ | Средство передачи через звуки. | Радио в машине по дороге в школу. | Подкасты на смартфоне.
+영상 매체 | Видео-СМИ | Средство с движущимися изображениями и звуком. | Семья смотрит TV-новости вместе. | Фильмы на большом экране.
+뉴 미디어 | Новые медиа | Медиа с двусторонним общением благодаря интернету. | YouTube: загружаю видео и делюсь с миром. | Instagram, TikTok: лайки и комментарии.
+SNS | Социальные сети | Сервис для общения и обмена жизнью онлайн. | Делюсь фото из путешествия с друзьями. | Публикую фото еды и жду лайков.
+쌍방향 의사소통 | Двустороннее общение | Не просто получение информации, а взаимный обмен историями. | ИИ-чат-бот отвечает и продолжает разговор. | Стример называет имя написавшего в чате.
+여론 형성 | Формирование общественного мнения | Процесс: многие мнения объединяются в общее представление. | В комментариях: «Давайте не использовать одноразовые товары». | Жители подписывают петицию об освещении парка.
+왜곡된 정보 | Искажённая информация | Информация, намеренно изменённая или односторонняя. | Вырезали часть интервью — изменился смысл. | Реклама преувеличивает достоинства товара.
+비판적 분석 | Критический анализ | Глубокое обдумывание: зачем создана информация и кому выгодна. | «С этим пособием станешь гением!» — правда ли? | Проверяю, не принимает ли статья одну сторону.`;
+
+// ══════════════ GENERATE ══════════════
+async function generateAll(){
+  const msgs=['학습 자료 분석 중...','O/X 문항 생성 중...','5지선다 생성 중...','초성 퀴즈 생성 중...'];
+  let mi=0;
+  const lm=document.getElementById('load-msg'),lb=document.getElementById('load-bar');
+  const iv=setInterval(()=>{mi=Math.min(mi+1,msgs.length-1);lm.innerHTML=msgs[mi]+'<br><span style="font-size:12px">'+['Анализ материала...','Генерация O/X...','Генерация 5-вариантных...','Генерация вопросов по начальным согласным...'][mi]+'</span>';lb.style.width=(20+mi*20)+'%';},1800);
+  try{
+    const [a,b,c]=await Promise.all([callAPI(oxPmt()),callAPI(mcqPmt()),callAPI(choPmt())]);
+    clearInterval(iv);lb.style.width='100%';
+    S.oxQs=shuffle(parseJ(a));S.mcqQs=parseJ(b);S.choQs=parseJ(c);
+  }catch(e){
+    clearInterval(iv);lb.style.width='100%';
+    S.oxQs=shuffle(fbOX());S.mcqQs=fbMCQ();S.choQs=fbCho();
+  }
+  setTimeout(()=>startOX(),400);
+}
+async function callAPI(prompt){
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:4000,
+      system:'초등 사회 교육 전문가. JSON 배열만 출력. 마크다운 코드블록 절대 금지.',
+      messages:[{role:'user',content:prompt}]})});
+  const d=await r.json();if(d.error)throw new Error(d.error.message);
+  return d.content.map(c=>c.text||'').join('');
+}
+function parseJ(raw){return JSON.parse(raw.replace(/```json\s*/g,'').replace(/```\s*/g,'').trim());}
+
+function oxPmt(){return VOCAB_RU+`
+
+위 자료로 O/X 퀴즈 20문항을 만드세요.
+형식: "'[한국어 어휘]'는 [러시아어 설명]이다."
+예시: "'정치'는 это весь процесс решения проблем путём регулирования противостояний и конфликтов между членами общества.이다."
+
+규칙:
+- O(참) 10개: 해당 어휘의 정확한 러시아어 설명 사용
+- X(거짓) 10개: 다른 어휘의 러시아어 설명을 잘못 연결
+- 반드시 O와 X를 무작위로 섞어서 출력 (O를 먼저 10개, X를 나중에 10개 쓰는 방식 절대 금지)
+- explanation_ko: 한국어 해설
+- explanation_ru: 러시아어 해설 (X인 경우 올바른 어휘가 무엇인지 러시아어로 설명)
+JSON만: [{"q":"'정치'는 ...이다.","answer":"O","explanation_ko":"한국어 해설","explanation_ru":"Объяснение на русском"},...]`;}
+
+function mcqPmt(){return VOCAB_RU+`
+
+위 자료로 5지선다 퀴즈 20문항을 만드세요.
+- q: 러시아어 개념 설명 또는 실생활 예시
+- options: 한국어 어휘 5개 (①②③④⑤ 형식, 한국어 어휘명만)
+- answer: 0부터 시작 인덱스
+- explanation_ko: 한국어 해설
+- explanation_ru: 러시아어 해설
+JSON만: [{"q":"Это весь процесс...","options":["①정치","②민주주의","③선거","④공약","⑤국회"],"answer":0,"explanation_ko":"한국어 해설","explanation_ru":"Объяснение на русском"},...]`;}
+
+function choPmt(){return VOCAB_RU+`
+
+위 자료로 초성 퀴즈 20문항을 만드세요.
+- answer: 한국어 어휘
+- concept: 러시아어 개념 설명
+- example: 러시아어 실생활 예시
+- explanation_ko: 한국어 해설
+- explanation_ru: 러시아어 해설
+서로 다른 어휘 20개. JSON만:
+[{"answer":"정치","concept":"это весь процесс...","example":"Когда родители...","explanation_ko":"한국어 해설","explanation_ru":"Объяснение на русском"},...]`;}
+
+// ══════════════ FEEDBACK HELPER ══════════════
+function showFb(elId, ok, explanation_ko, explanation_ru, prefix_ok_ko='정답', prefix_ok_ru='Правильно', prefix_bad_ko='오답', prefix_bad_ru='Неправильно'){
+  const fb=document.getElementById(elId);
+  fb.className='feedback show '+(ok?'ok':'bad');
+  if(ok){
+    fb.innerHTML=`<span class="fb-ko">✅ <b>${prefix_ok_ko}!</b> ${explanation_ko}</span><span class="fb-ru">✅ <b>${prefix_ok_ru}!</b> ${explanation_ru}</span>`;
+  }else{
+    fb.innerHTML=`<span class="fb-ko">❌ <b>${prefix_bad_ko}.</b> ${explanation_ko}</span><span class="fb-ru">❌ <b>${prefix_bad_ru}.</b> ${explanation_ru}</span>`;
+  }
+}
+
+// ══════════════ STAGE 1: OX ══════════════
+function startOX(){S.oxIdx=0;S.oxScore=0;S.oxAnswered=false;setSB(1);show('ox');renderOX();}
+function renderOX(){
+  const q=S.oxQs[S.oxIdx],tot=S.oxQs.length;S.oxAnswered=false;
+  document.getElementById('ox-prog').style.width=(S.oxIdx/tot*100)+'%';
+  document.getElementById('ox-hud').textContent=S.oxScore;
+  document.getElementById('ox-count').textContent=(S.oxIdx+1)+' / '+tot;
+  // 문항 형식: '어휘'는 [러시아어]이다.
+  const el=document.getElementById('ox-text');
+  // 파싱: 따옴표 사이 어휘와 나머지 분리
+  const m=q.q.match(/^'(.+?)'는\s*(.*)/s);
+  if(m){
+    el.innerHTML=`<span class="ko-word">'${m[1]}'</span>는<br><span class="ru-def">${m[2]}</span>`;
+  }else{
+    el.innerHTML=q.q;
+  }
+  const fb=document.getElementById('ox-fb');fb.className='feedback';fb.innerHTML='';
+  document.getElementById('ox-next').style.display='none';
+  ['ox-o','ox-x'].forEach(id=>{const b=document.getElementById(id);b.className='ox-btn';b.disabled=false;});
+  document.getElementById('ox-o').style.color='var(--blue)';
+  document.getElementById('ox-x').style.color='var(--red)';
+}
+function answerOX(ch){
+  if(S.oxAnswered)return;S.oxAnswered=true;
+  const q=S.oxQs[S.oxIdx],ok=ch===q.answer;
+  if(ok)S.oxScore+=PTS.ox;
+  document.getElementById('ox-hud').textContent=S.oxScore;
+  const oB=document.getElementById('ox-o'),xB=document.getElementById('ox-x');
+  oB.disabled=true;xB.disabled=true;
+  if(q.answer==='O')oB.classList.add(ok?'correct':'wrong');else xB.classList.add(ok?'correct':'wrong');
+  if(!ok){if(q.answer==='O')oB.classList.add('correct');else xB.classList.add('correct');}
+  const eko=q.explanation_ko||q.explanation||'';
+  const eru=q.explanation_ru||'';
+  showFb('ox-fb',ok,
+    ok?eko:'정답: <b>'+q.answer+'</b> — '+eko,
+    ok?eru:'Правильный ответ: <b>'+q.answer+'</b> — '+eru
+  );
+  document.getElementById('ox-next').style.display='inline-flex';
+}
+function nextOX(){S.oxIdx++;if(S.oxIdx>=S.oxQs.length)showOXResult();else renderOX();}
+function showOXResult(){
+  S.stageScores.ox=S.oxScore;
+  const pct=Math.round(S.oxScore/MAX.ox*100),pass=S.oxScore>=PASS.ox;
+  document.getElementById('ox-res-emoji').textContent=pct>=80?'🏆':pct>=60?'🎉':'📚';
+  document.getElementById('ox-res-score').textContent=S.oxScore+'점';
+  document.getElementById('ox-res-max').textContent='만점 '+MAX.ox+'점';
+  document.getElementById('ox-res-rate').textContent='정답률 '+pct+'%';
+  document.getElementById('ox-res-correct').textContent=(S.oxScore/PTS.ox|0)+'문항 / '+S.oxQs.length+'문항';
+  const bn=document.getElementById('ox-pass-banner');
+  if(pass){bn.className='pass-banner pass';bn.innerHTML='🎊 통과! '+S.oxScore+'점 → 5지선다로!<br><small>Пройдено! '+S.oxScore+' баллов → К тесту с 5 вариантами!</small>';document.getElementById('ox-next-stage-btn').style.display='inline-flex';}
+  else{bn.className='pass-banner fail';bn.innerHTML='😅 '+S.oxScore+'점 (통과 기준 30점). 다시 도전!<br><small>'+S.oxScore+' баллов (нужно 30+). Попробуй снова!</small>';document.getElementById('ox-next-stage-btn').style.display='none';}
+  setSB(1);show('ox-result');
+}
+
+// ══════════════ STAGE 2: MCQ ══════════════
+function goMCQ(){S.mcqIdx=0;S.mcqScore=0;S.mcqAnswered=false;setSB(2);show('mcq');renderMCQ();}
+function renderMCQ(){
+  const q=S.mcqQs[S.mcqIdx],tot=S.mcqQs.length;S.mcqAnswered=false;
+  document.getElementById('mcq-prog').style.width=(S.mcqIdx/tot*100)+'%';
+  document.getElementById('mcq-hud').textContent=S.mcqScore;
+  document.getElementById('mcq-count').textContent=(S.mcqIdx+1)+' / '+tot;
+  document.getElementById('mcq-text').textContent=q.q;
+  const fb=document.getElementById('mcq-fb');fb.className='feedback';fb.innerHTML='';
+  document.getElementById('mcq-next').style.display='none';
+  const w=document.getElementById('mcq-opts');w.innerHTML='';
+  q.options.forEach((opt,i)=>{
+    const b=document.createElement('button');b.className='mcq-opt';
+    b.innerHTML='<span class="num">'+(i+1)+'</span><span>'+opt+'</span>';
+    b.onclick=()=>answerMCQ(i);w.appendChild(b);
+  });
+}
+function answerMCQ(idx){
+  if(S.mcqAnswered)return;S.mcqAnswered=true;
+  const q=S.mcqQs[S.mcqIdx],ok=idx===q.answer;
+  if(ok)S.mcqScore+=PTS.mcq;
+  document.getElementById('mcq-hud').textContent=S.mcqScore;
+  const opts=document.querySelectorAll('.mcq-opt');
+  opts.forEach(o=>o.disabled=true);
+  opts[idx].classList.add(ok?'correct':'wrong');
+  if(!ok)opts[q.answer].classList.add('correct');
+  const eko=q.explanation_ko||q.explanation||'';
+  const eru=q.explanation_ru||'';
+  showFb('mcq-fb',ok,
+    ok?eko:'정답: <b>'+(q.answer+1)+'번</b> — '+eko,
+    ok?eru:'Правильный ответ: <b>№'+(q.answer+1)+'</b> — '+eru
+  );
+  document.getElementById('mcq-next').style.display='inline-flex';
+}
+function nextMCQ(){S.mcqIdx++;if(S.mcqIdx>=S.mcqQs.length)showMCQResult();else renderMCQ();}
+function showMCQResult(){
+  S.stageScores.mcq=S.mcqScore;
+  const pct=Math.round(S.mcqScore/MAX.mcq*100),pass=S.mcqScore>=PASS.mcq;
+  document.getElementById('mcq-res-emoji').textContent=pct>=80?'🏆':pct>=60?'🎉':'📚';
+  document.getElementById('mcq-res-score').textContent=S.mcqScore+'점';
+  document.getElementById('mcq-res-max').textContent='만점 '+MAX.mcq+'점';
+  document.getElementById('mcq-res-rate').textContent='정답률 '+pct+'%';
+  document.getElementById('mcq-res-correct').textContent=(S.mcqScore/PTS.mcq|0)+'문항 / '+S.mcqQs.length+'문항';
+  const bn=document.getElementById('mcq-pass-banner');
+  if(pass){bn.className='pass-banner pass';bn.innerHTML='🎊 통과! '+S.mcqScore+'점 → 초성 퀴즈로!<br><small>Пройдено! '+S.mcqScore+' баллов → К подсказкам!</small>';document.getElementById('mcq-next-stage-btn').style.display='inline-flex';}
+  else{bn.className='pass-banner fail';bn.innerHTML='😅 '+S.mcqScore+'점 (통과 기준 45점). 다시 도전!<br><small>'+S.mcqScore+' баллов (нужно 45+). Попробуй снова!</small>';document.getElementById('mcq-next-stage-btn').style.display='none';}
+  setSB(2);show('mcq-result');
+}
+
+// ══════════════ STAGE 3: 초성 ══════════════
+function goChoseong(){S.choIdx=0;S.choScore=0;S.choAnswered=false;setSB(3);show('cho');renderCho();}
+function renderCho(){
+  const q=S.choQs[S.choIdx],tot=S.choQs.length;S.choAnswered=false;
+  document.getElementById('cho-prog').style.width=(S.choIdx/tot*100)+'%';
+  document.getElementById('cho-hud').textContent=S.choScore;
+  document.getElementById('cho-count').textContent=(S.choIdx+1)+' / '+tot;
+  document.getElementById('cho-concept').textContent=q.concept;
+  document.getElementById('cho-example').textContent=q.example;
+  const hintEl=document.getElementById('cho-hint');hintEl.innerHTML='';
+  [...q.answer].forEach(ch=>{
+    if(ch===' '){const sp=document.createElement('div');sp.className='cho-space';hintEl.appendChild(sp);}
+    else{const box=document.createElement('div');box.className='cho-box';box.textContent=getChoseong(ch)||ch;hintEl.appendChild(box);}
+  });
+  const inp=document.getElementById('cho-input');
+  inp.value='';inp.className='answer-input';inp.disabled=false;
+  setTimeout(()=>inp.focus(),100);
+  document.getElementById('cho-fb').className='feedback';
+  document.getElementById('cho-fb').innerHTML='';
+  document.getElementById('cho-submit').style.display='inline-flex';
+  document.getElementById('cho-next').style.display='none';
+}
+function submitCho(){
+  if(S.choAnswered)return;
+  const q=S.choQs[S.choIdx];
+  const inp=document.getElementById('cho-input');
+  const userAns=inp.value.trim();if(!userAns)return;
+  S.choAnswered=true;
+  const ok=normalize(userAns)===normalize(q.answer);
+  if(ok)S.choScore+=PTS.cho;
+  document.getElementById('cho-hud').textContent=S.choScore;
+  inp.disabled=true;inp.className='answer-input '+(ok?'correct-inp':'wrong-inp');
+  const eko=q.explanation_ko||q.explanation||'';
+  const eru=q.explanation_ru||'';
+  showFb('cho-fb',ok,
+    ok?eko:'정답: <b>'+q.answer+'</b> — '+eko,
+    ok?eru:'Правильный ответ: <b>'+q.answer+'</b> — '+eru
+  );
+  document.getElementById('cho-submit').style.display='none';
+  document.getElementById('cho-next').style.display='inline-flex';
+}
+function nextCho(){S.choIdx++;if(S.choIdx>=S.choQs.length)showFinal();else renderCho();}
+
+// ══════════════ FINAL ══════════════
+function showFinal(){
+  S.stageScores.cho=S.choScore;
+  const tot=S.stageScores.ox+S.stageScores.mcq+S.stageScores.cho;
+  const maxT=MAX.ox+MAX.mcq+MAX.cho,pct=Math.round(tot/maxT*100);
+  document.getElementById('final-emoji').textContent=pct>=85?'🏆':pct>=70?'🎉':pct>=50?'👍':'📚';
+  document.getElementById('final-score').textContent=tot+'점';
+  document.getElementById('final-max').textContent='만점 '+maxT+'점';
+  document.getElementById('final-rate').textContent='정답률 '+pct+'%';
+  document.getElementById('f-ox').textContent=S.stageScores.ox+'점 / '+MAX.ox+'점';
+  document.getElementById('f-mcq').textContent=S.stageScores.mcq+'점 / '+MAX.mcq+'점';
+  document.getElementById('f-cho').textContent=S.stageScores.cho+'점 / '+MAX.cho+'점';
+  document.getElementById('f-total').textContent=tot+'점 / '+maxT+'점 ('+pct+'%)';
+  saveScore(S.nickname,tot,pct);renderLeaderboard(tot);show('final');
+}
+function saveScore(nick,score,pct){
+  let b=[];try{b=JSON.parse(localStorage.getItem('quiz_lb_ru2')||'[]');}catch(e){}
+  b.push({nick,score,pct,date:new Date().toLocaleDateString('ko-KR')});
+  b.sort((a,c)=>c.score-a.score);
+  localStorage.setItem('quiz_lb_ru2',JSON.stringify(b.slice(0,20)));
+}
+function renderLeaderboard(myScore){
+  let b=[];try{b=JSON.parse(localStorage.getItem('quiz_lb_ru2')||'[]');}catch(e){}
+  b.sort((a,c)=>c.score-a.score);
+  const el=document.getElementById('leaderboard');
+  if(!b.length){el.innerHTML='<p style="text-align:center;font-size:13px;color:var(--muted)">아직 기록이 없어요. / Записей пока нет.</p>';return;}
+  el.innerHTML=b.slice(0,10).map((r,i)=>{
+    const isMe=r.nick===S.nickname&&r.score===myScore;
+    const rc=i===0?'r1':i===1?'r2':i===2?'r3':'';
+    return '<div class="lb-row'+(isMe?' lb-me':'')+'"><div class="lb-rank '+rc+'">'+(i+1)+'</div><div class="lb-name">'+r.nick+(isMe?'<span class="chip-me">나</span>':'')+'</div><div style="font-size:10px;color:var(--muted);margin-right:5px">'+r.date+'</div><div class="lb-pts">'+r.score+'점</div></div>';
+  }).join('');
+}
+function retryStage(s){if(s==='ox')startOX();else if(s==='mcq')goMCQ();}
+function restartAll(){S.stageScores={ox:0,mcq:0,cho:0};show('home');}
+
+// ══════════════ FALLBACK QUESTIONS ══════════════
+function fbOX(){return[
+  {q:"'정치'는 это весь процесс решения проблем путём регулирования противостояний и конфликтов между членами общества.이다.",answer:"O",explanation_ko:"정치는 사회 구성원 간 갈등을 조정해 문제를 해결하는 모든 과정입니다.",explanation_ru:"Политика — это весь процесс решения проблем через урегулирование конфликтов."},
+  {q:"'민주주의'는 Власть хозяина самостоятельно принимать важные решения для страны.이다.",answer:"X",explanation_ko:"그 설명은 '주권'입니다. 민주주의는 국민이 함께 뜻을 모아 나라를 다스리는 방식입니다.",explanation_ru:"Это описание «суверенитета». Демократия — способ управления, при котором народ принимает решения вместе."},
+  {q:"'보통 선거'는 Принцип: каждый может голосовать по достижении возраста, независимо от пола или имущества.이다.",answer:"O",explanation_ko:"보통 선거는 성별·재산·학력에 관계없이 일정 나이가 되면 누구나 투표할 수 있는 원칙입니다.",explanation_ru:"Всеобщее избирательное право — каждый голосует по достижении возраста, независимо от пола и имущества."},
+  {q:"'평등 선거'는 Личное голосование без посредников.이다.",answer:"X",explanation_ko:"그 설명은 '직접 선거'입니다. 평등 선거는 모든 사람이 똑같이 한 표씩만 투표하는 것입니다.",explanation_ru:"Это описание «прямых выборов». Равное избирательное право — каждый отдаёт только один голос."},
+  {q:"'비밀 선거'는 Сохранение тайны о том, за кого проголосовали.이다.",answer:"O",explanation_ko:"비밀 선거는 누구에게 투표했는지 아무도 알 수 없게 보호하는 것입니다.",explanation_ru:"Тайное голосование — никто не знает, за кого вы проголосовали."},
+  {q:"'국회'는 Место, фактически выполняющее государственные дела на основе законов.이다.",answer:"X",explanation_ko:"그 설명은 '행정부'입니다. 국회는 법을 만들고 나라 살림을 감시하는 곳입니다.",explanation_ru:"Это описание «исполнительной власти». Национальное собрание — место принятия законов."},
+  {q:"'삼권 분립'는 Разделение власти между Нацсобранием, Исполнительной и Судебной властью.이다.",answer:"O",explanation_ko:"삼권 분립은 국가 권력을 국회·행정부·법원으로 나누는 것입니다.",explanation_ru:"Разделение трёх ветвей власти — между Нацсобранием, Исполнительной и Судебной властью."},
+  {q:"'대통령'는 Человек, помогающий Президенту и управляющий министерствами.이다.",answer:"X",explanation_ko:"그 설명은 '국무총리'입니다. 대통령은 행정부의 최고 책임자입니다.",explanation_ru:"Это описание «Премьер-министра». Президент — глава исполнительной власти."},
+  {q:"'선거관리위원회'는 Орган, контролирующий выборы для честного проведения.이다.",answer:"O",explanation_ko:"선거관리위원회는 선거가 공정하게 치러지도록 감시·관리하는 곳입니다.",explanation_ru:"Избирательная комиссия контролирует выборы для их честного проведения."},
+  {q:"'공약'는 Когда идеи граждан включаются в реальные планы страны.이다.",answer:"X",explanation_ko:"그 설명은 '정책 반영'입니다. 공약은 후보자가 당선되면 하겠다고 공개적으로 하는 약속입니다.",explanation_ru:"Это описание «отражения в политике». Предвыборное обещание — публичное обязательство кандидата."},
+  {q:"'헌법재판소'는 Защищает Конституцию; проверяет, не нарушают ли законы основные права граждан.이다.",answer:"O",explanation_ko:"헌법재판소는 국회가 만든 법이 기본권을 침해하는지 최종 심사하는 기관입니다.",explanation_ru:"Конституционный суд защищает Конституцию и проверяет соблюдение основных прав."},
+  {q:"'삼심 제도'는 Расследование: правильно ли работает правительство раз в год.이다.",answer:"X",explanation_ko:"그 설명은 '국정 감사'입니다. 삼심 제도는 억울한 사람이 없도록 최대 세 번 재판받을 수 있는 제도입니다.",explanation_ru:"Это описание «государственной ревизии». Система трёх инстанций — право на три судебных разбирательства."},
+  {q:"'남용'는 Неправильное и легкомысленное использование власти.이다.",answer:"O",explanation_ko:"남용은 권력을 함부로 잘못 사용하는 것입니다.",explanation_ru:"Злоупотребление — неправильное использование власти."},
+  {q:"'뉴 미디어'는 Средство передачи информации через печать на бумаге.이다.",answer:"X",explanation_ko:"그 설명은 '인쇄 매체'입니다. 뉴 미디어는 인터넷·디지털 기술로 쌍방향 소통이 가능한 미디어입니다.",explanation_ru:"Это описание «печатных СМИ». Новые медиа — двустороннее общение через интернет."},
+  {q:"'SNS'는 Сервис для общения и обмена жизнью онлайн.이다.",answer:"O",explanation_ko:"SNS는 온라인에서 일상을 공유하며 사람들과 관계를 맺는 서비스입니다.",explanation_ru:"Социальные сети — сервис для общения и обмена жизнью онлайн."},
+  {q:"'여론 형성'는 Неправильное использование власти.이다.",answer:"X",explanation_ko:"그 설명은 '남용'입니다. 여론 형성은 많은 사람의 의견이 모여 공통 생각이 만들어지는 과정입니다.",explanation_ru:"Это описание «злоупотребления». Формирование общественного мнения — процесс объединения мнений."},
+  {q:"'왜곡된 정보'는 Информация, намеренно изменённая или односторонняя.이다.",answer:"O",explanation_ko:"왜곡된 정보는 사실의 일부만 강조하거나 바꿔 다르게 보이게 만든 정보입니다.",explanation_ru:"Искажённая информация — намеренно изменённая или односторонняя информация."},
+  {q:"'지방 자치 단체'는 Крупные организации для безопасности страны (Нацсобрание, Правительство, Суды).이다.",answer:"X",explanation_ko:"그 설명은 '국가기관'입니다. 지방 자치 단체는 지역 주민을 위해 스스로 지역 일을 운영하는 기관입니다.",explanation_ru:"Это описание «государственных органов». Местное самоуправление — органы для жителей региона."},
+  {q:"'국정 감사'는 Расследование Национального собрания: правильно ли работает правительство.이다.",answer:"O",explanation_ko:"국정 감사는 국회가 정부가 나라 일을 잘하는지 조사·감시하는 것입니다.",explanation_ru:"Государственная ревизия — расследование Нацсобрания о работе правительства."},
+  {q:"'쌍방향 의사소통'는 Инструмент для передачи информации: книги, радио, видео, интернет.이다.",answer:"X",explanation_ko:"그 설명은 '미디어'입니다. 쌍방향 의사소통은 정보를 주는 사람과 받는 사람이 서로 이야기를 나누는 것입니다.",explanation_ru:"Это описание «медиа». Двустороннее общение — взаимный обмен информацией между собеседниками."},
+];}
+
+function fbMCQ(){return[
+  {q:"это весь процесс решения проблем путём регулирования противостояний и конфликтов между членами общества.",options:["①정치","②민주주의","③선거","④공약","⑤국회"],answer:0,explanation_ko:"정치는 사회 구성원 간 갈등을 조정해 문제를 해결하는 모든 과정입니다.",explanation_ru:"Политика — весь процесс решения проблем через урегулирование конфликтов."},
+  {q:"Способ управления страной, при котором народ принимает решения вместе, а не один человек.",options:["①선거","②주권","③민주주의","④정당","⑤국회의원"],answer:2,explanation_ko:"민주주의는 국민이 함께 뜻을 모아 나라를 다스리는 방식입니다.",explanation_ru:"Демократия — способ управления, при котором народ принимает решения вместе."},
+  {q:"Голосование для выбора представителя, который будет работать вместо нас.",options:["①정치","②선거","③공약","④정당성","⑤유권자"],answer:1,explanation_ko:"선거는 대표자를 투표로 뽑는 소중한 약속입니다.",explanation_ru:"Выборы — голосование для выбора представителя, работающего от нашего имени."},
+  {q:"Принцип: каждый голосует по достижении возраста, независимо от пола, имущества или образования.",options:["①평등 선거","②직접 선거","③비밀 선거","④보통 선거","⑤선거관리위원회"],answer:3,explanation_ko:"보통 선거는 성별·재산·학력에 관계없이 누구나 투표할 수 있는 원칙입니다.",explanation_ru:"Всеобщее избирательное право — голосует каждый по достижении возраста."},
+  {q:"Принцип: каждый отдаёт только один голос одинаковой ценности.",options:["①보통 선거","②평등 선거","③직접 선거","④비밀 선거","⑤정당성"],answer:1,explanation_ko:"평등 선거는 모든 사람이 똑같이 한 표씩만 투표하는 것입니다.",explanation_ru:"Равное избирательное право — каждый отдаёт только один голос."},
+  {q:"Место, где представители народа принимают законы и контролируют государственный бюджет.",options:["①행정부","②사법부","③국회","④헌법재판소","⑤선거관리위원회"],answer:2,explanation_ko:"국회는 국민 대표들이 모여 법을 만들고 나라 살림을 감시하는 곳입니다.",explanation_ru:"Национальное собрание — место принятия законов и контроля бюджета."},
+  {q:"Разделение государственной власти между Нацсобранием, Исполнительной и Судебной властью.",options:["①권력 분립","②상호 견제","③삼권 분립","④삼심 제도","⑤남용"],answer:2,explanation_ko:"삼권 분립은 국가 권력을 국회·행정부·법원으로 나누는 것입니다.",explanation_ru:"Разделение трёх ветвей власти — между Нацсобранием, Правительством и Судами."},
+  {q:"Публичное обязательство кандидата: «Если выберут — обязательно сделаю!»",options:["①정책","②공약","③정책 반영","④정책 제안","⑤정치적 의사"],answer:1,explanation_ko:"공약은 후보자가 당선되면 하겠다고 공개적으로 하는 약속입니다.",explanation_ru:"Предвыборное обещание — публичное обязательство кандидата."},
+  {q:"Место, фактически выполняющее государственные дела на основе законов.",options:["①국회","②사법부","③행정부","④헌법재판소","⑤지방 자치 단체"],answer:2,explanation_ko:"행정부는 법률을 바탕으로 나라 일을 실제로 집행하는 곳입니다.",explanation_ru:"Исполнительная власть — место, выполняющее государственные дела на основе законов."},
+  {q:"Защищает Конституцию; проверяет, не нарушают ли законы основные права граждан.",options:["①법원","②국회","③사법부","④헌법재판소","⑤선거관리위원회"],answer:3,explanation_ko:"헌법재판소는 국회가 만든 법이 기본권을 침해하는지 최종 심사하는 기관입니다.",explanation_ru:"Конституционный суд защищает Конституцию и права граждан."},
+  {q:"Средство передачи информации через звуки (радио, подкасты).",options:["①인쇄 매체","②영상 매체","③음성 매체","④뉴 미디어","⑤SNS"],answer:2,explanation_ko:"음성 매체는 귀로 듣는 소리를 통해 정보를 전달하는 매체입니다.",explanation_ru:"Аудио-СМИ — средство передачи через звуки (радио, подкасты)."},
+  {q:"Медиа с двусторонним общением благодаря интернету и цифровым технологиям.",options:["①인쇄 매체","②음성 매체","③영상 매체","④뉴 미디어","⑤미디어"],answer:3,explanation_ko:"뉴 미디어는 쌍방향 소통이 가능한 인터넷·디지털 기반의 미디어입니다.",explanation_ru:"Новые медиа — двустороннее общение через интернет и цифровые технологии."},
+  {q:"Не просто получение информации, а взаимный обмен историями между собеседниками.",options:["①여론 형성","②콘텐츠 생산","③쌍방향 의사소통","④비판적 분석","⑤정보 검토"],answer:2,explanation_ko:"쌍방향 의사소통은 정보를 주고받는 것으로 서로 이야기를 나누는 것입니다.",explanation_ru:"Двустороннее общение — взаимный обмен информацией."},
+  {q:"Процесс: многие мнения объединяются в общее представление об изменениях в обществе.",options:["①콘텐츠 생산","②여론 형성","③비판적 분석","④시민 단체","⑤정보 검토"],answer:1,explanation_ko:"여론 형성은 많은 사람의 의견이 모여 공통 생각이 만들어지는 과정입니다.",explanation_ru:"Формирование общественного мнения — объединение мнений в общее представление."},
+  {q:"Расследование Национального собрания: правильно ли работает правительство.",options:["①청문회","②결산 심사","③예산안 심의","④국정 감사","⑤국가기관"],answer:3,explanation_ko:"국정 감사는 국회가 정부가 나라 일을 잘하는지 조사·감시하는 것입니다.",explanation_ru:"Государственная ревизия — расследование Нацсобрания о работе правительства."},
+  {q:"Система: дело рассматривается до трёх раз в суде.",options:["①권력 분립","②상호 견제","③삼권 분립","④삼심 제도","⑤국가 권력"],answer:3,explanation_ko:"삼심 제도는 억울한 사람이 없도록 최대 세 번의 재판 기회를 주는 제도입니다.",explanation_ru:"Система трёх инстанций — право на три судебных разбирательства."},
+  {q:"Орган, контролирующий выборы для их честного проведения.",options:["①정당","②유권자","③선거관리위원회","④국회의원","⑤헌법재판소"],answer:2,explanation_ko:"선거관리위원회는 선거가 공정하게 치러지도록 감시·관리하는 곳입니다.",explanation_ru:"Избирательная комиссия контролирует честное проведение выборов."},
+  {q:"Три органа наблюдают за ошибками друг друга и поддерживают баланс сил.",options:["①권력 분립","②상호 견제","③삼권 분립","④남용","⑤국가 권력"],answer:1,explanation_ko:"상호 견제는 세 기관이 서로 잘못하지 않는지 지켜보며 균형을 맞추는 것입니다.",explanation_ru:"Взаимный контроль — три органа наблюдают за ошибками друг друга."},
+  {q:"Информация, намеренно изменённая или подчёркивающая только одну сторону.",options:["①비판적 분석","②정보 검토","③여론 형성","④왜곡된 정보","⑤콘텐츠 생산"],answer:3,explanation_ko:"왜곡된 정보는 사실의 일부만 강조하거나 바꿔 다르게 보이게 만든 정보입니다.",explanation_ru:"Искажённая информация — намеренно изменённая или односторонняя информация."},
+  {q:"Глубокое обдумывание: зачем создана информация и кому выгодна?",options:["①정보 검토","②비판적 분석","③비판적으로 감시하다","④왜곡된 정보","⑤여론 형성"],answer:1,explanation_ko:"비판적 분석은 정보의 출처와 의도를 꼼꼼히 따져보는 것입니다.",explanation_ru:"Критический анализ — глубокое обдумывание: зачем создана информация."},
+];}
+
+function fbCho(){return[
+  {answer:"정치",concept:"это весь процесс решения проблем путём регулирования противостояний и конфликтов между членами общества.",example:"Когда родители говорят «Хватит играть», семья договаривается о правиле «один час в день» — это политика.",explanation_ko:"정치는 사회 구성원 간 갈등을 조정해 문제를 해결하는 모든 과정입니다.",explanation_ru:"Политика — весь процесс урегулирования конфликтов для решения проблем."},
+  {answer:"민주주의",concept:"Способ управления страной, при котором народ принимает решения вместе, а не один человек.",example:"Весь класс голосует, чтобы выбрать место для экскурсии.",explanation_ko:"민주주의는 국민이 함께 뜻을 모아 나라를 다스리는 방식입니다.",explanation_ru:"Демократия — народ управляет вместе, а не один человек."},
+  {answer:"주권",concept:"Власть хозяина самостоятельно принимать важные решения для страны.",example:"Голосование — способ осуществлять право хозяина страны.",explanation_ko:"주권은 나라의 중요한 일을 스스로 결정할 수 있는 국민의 힘입니다.",explanation_ru:"Суверенитет — власть народа самостоятельно принимать важные решения."},
+  {answer:"선거",concept:"Важное голосование для выбора представителя, который работает вместо нас.",example:"Выборы старосты и заместителя в начале учебного года.",explanation_ko:"선거는 대표자를 투표로 뽑는 소중한 약속입니다.",explanation_ru:"Выборы — голосование для выбора представителя."},
+  {answer:"보통 선거",concept:"Принцип: каждый голосует по достижении возраста, независимо от пола, имущества или образования.",example:"И бедные, и богатые одинаково идут на выборы по достижении возраста.",explanation_ko:"보통 선거는 성별·재산·학력에 관계없이 일정 나이가 되면 누구나 투표할 수 있는 원칙입니다.",explanation_ru:"Всеобщее избирательное право — каждый голосует по достижении возраста."},
+  {answer:"공약",concept:"Публичное обязательство кандидата: «Если выберут, обязательно сделаю для вас!»",example:"«Буду вытирать пыль на шкафчиках каждую пятницу!» — обещает кандидат.",explanation_ko:"공약은 후보자가 당선되면 하겠다고 공개적으로 하는 약속입니다.",explanation_ru:"Предвыборное обещание — публичное обязательство кандидата."},
+  {answer:"국회",concept:"Место, где представители народа принимают законы и контролируют государственный бюджет.",example:"«Фабрика обещаний» — где начинаются все договорённости страны.",explanation_ko:"국회는 국민 대표들이 모여 법을 만들고 나라 살림을 감시하는 곳입니다.",explanation_ru:"Национальное собрание — место принятия законов и контроля бюджета."},
+  {answer:"행정부",concept:"На основе законов фактически выполняет государственные дела для безопасной жизни граждан.",example:"Строит дороги, создаёт парки и поддерживает школы на налоги граждан.",explanation_ko:"행정부는 법률을 바탕으로 나라 일을 실제로 집행하는 곳입니다.",explanation_ru:"Исполнительная власть — выполняет государственные дела на основе законов."},
+  {answer:"대통령",concept:"Глава исполнительной власти, представляющий страну и принимающий важные решения.",example:"Как директор школы, отвечающий за всё и представляющий её.",explanation_ko:"대통령은 행정부의 최고 책임자로 나라를 대표합니다.",explanation_ru:"Президент — глава исполнительной власти, представляющий страну."},
+  {answer:"사법부",concept:"Место, определяющее, кто прав, а кто виноват, в соответствии с законом.",example:"Как судьи на футбольном матче, которые проверяют нарушения.",explanation_ko:"사법부는 법에 따라 옳고 그름을 따져 판결하는 곳입니다.",explanation_ru:"Судебная власть — определяет правых и виноватых по закону."},
+  {answer:"삼권 분립",concept:"Разделение государственной власти между Нацсобранием, Исполнительной и Судебной властью.",example:"Как «Камень, ножницы, бумага» — нет абсолютно сильной стороны.",explanation_ko:"삼권 분립은 국가 권력을 국회·행정부·법원으로 나누는 것입니다.",explanation_ru:"Разделение трёх ветвей власти — между тремя органами государства."},
+  {answer:"헌법재판소",concept:"Защищает Конституцию; проверяет, не нарушают ли законы основные права граждан.",example:"Может отменить закон, слишком ущемляющий свободу граждан.",explanation_ko:"헌법재판소는 법률이 기본권을 침해하는지 최종 심사하는 기관입니다.",explanation_ru:"Конституционный суд защищает Конституцию и основные права."},
+  {answer:"상호 견제",concept:"Три органа наблюдают за ошибками друг друга и поддерживают баланс сил.",example:"Если Нацсобрание принимает странный закон, суд выносит: «Противоречит Конституции!»",explanation_ko:"상호 견제는 세 기관이 서로 잘못하지 않는지 지켜보며 균형을 맞추는 것입니다.",explanation_ru:"Взаимный контроль — три органа наблюдают за ошибками друг друга."},
+  {answer:"남용",concept:"Неправильное и легкомысленное использование власти.",example:"Освобождение друга от уборки — злоупотребление должностью старосты.",explanation_ko:"남용은 권력을 함부로 잘못 사용하는 것입니다.",explanation_ru:"Злоупотребление — неправильное использование власти."},
+  {answer:"미디어",concept:"Инструмент для передачи информации: от книг и радио до видео и интернета.",example:"Письма и мессенджеры, передающие новости друзьям издалека.",explanation_ko:"미디어는 정보를 전달하는 도구입니다.",explanation_ru:"Медиа — инструмент для передачи информации."},
+  {answer:"뉴 미디어",concept:"Медиа с двусторонним общением благодаря интернету и цифровым технологиям.",example:"YouTube: загружаю своё видео и делюсь со всем миром.",explanation_ko:"뉴 미디어는 쌍방향 소통이 가능한 인터넷·디지털 기반의 미디어입니다.",explanation_ru:"Новые медиа — двустороннее общение через интернет."},
+  {answer:"여론 형성",concept:"Процесс: многие мнения объединяются в общее представление о необходимых изменениях.",example:"В комментариях: «Давайте больше не использовать одноразовые товары».",explanation_ko:"여론 형성은 많은 사람의 의견이 모여 사회 공통 생각이 만들어지는 과정입니다.",explanation_ru:"Формирование общественного мнения — объединение мнений людей."},
+  {answer:"왜곡된 정보",concept:"Информация, намеренно изменённая или подчёркивающая только одну сторону.",example:"Вырезали часть интервью — и смысл изменился.",explanation_ko:"왜곡된 정보는 사실의 일부만 강조하거나 바꿔 다르게 보이게 만든 정보입니다.",explanation_ru:"Искажённая информация — намеренно изменённая или односторонняя информация."},
+  {answer:"비판적 분석",concept:"Глубокое обдумывание информации: зачем создана и кому выгодна.",example:"«С этим пособием станешь гением!» — не преувеличено ли это?",explanation_ko:"비판적 분석은 정보의 출처와 의도를 꼼꼼히 따져보는 것입니다.",explanation_ru:"Критический анализ — глубокое обдумывание цели и пользы информации."},
+  {answer:"지방 자치 단체",concept:"Орган, планирующий дела региона в интересах местных жителей.",example:"Мэрия убирает и ухаживает за парком перед нашей школой.",explanation_ko:"지방 자치 단체는 지역 주민을 위해 스스로 지역 일을 운영하는 기관입니다.",explanation_ru:"Местное самоуправление — орган для жителей региона."},
+  {answer:"선거관리위원회",concept:"Орган, контролирующий выборы для их честного проведения.",example:"Расследует фейковые новости и взятки во время выборов.",explanation_ko:"선거관리위원회는 선거가 공정하게 치러지도록 감시·관리하는 곳입니다.",explanation_ru:"Избирательная комиссия контролирует честное проведение выборов."},
+];}
+</script>
+</body>
+</html>
